@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy Bird</title>
+  <style>
+    body {
+      margin: 0;
+      background: skyblue;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    canvas {
+      background: #70c5ce;
+      border: 2px solid #000;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="game" width="320" height="480"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let bird = {
+  x: 50,
+  y: 150,
+  r: 12,
+  velocity: 0
+};
+
+const gravity = 0.5;
+const jump = -8;
+
+let pipes = [];
+const pipeWidth = 50;
+const gap = 120;
+
+let score = 0;
+let gameOver = false;
+
+function createPipe() {
+  let topHeight = Math.random() * 200 + 20;
+  pipes.push({
+    x: canvas.width,
+    top: topHeight,
+    bottom: topHeight + gap
+  });
+}
+
+function drawBird() {
+  ctx.beginPath();
+  ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
+  ctx.fillStyle = "yellow";
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawPipes() {
+  ctx.fillStyle = "green";
+  pipes.forEach(p => {
+    ctx.fillRect(p.x, 0, pipeWidth, p.top);
+    ctx.fillRect(p.x, p.bottom, pipeWidth, canvas.height);
+  });
+}
+
+function checkCollision() {
+  if (bird.y + bird.r > canvas.height || bird.y - bird.r < 0)
+    gameOver = true;
+
+  pipes.forEach(p => {
+    if (
+      bird.x + bird.r > p.x &&
+      bird.x - bird.r < p.x + pipeWidth &&
+      (bird.y - bird.r < p.top || bird.y + bird.r > p.bottom)
+    ) {
+      gameOver = true;
+    }
+  });
+}
+
+function update() {
+  if (gameOver) {
+    ctx.fillStyle = "red";
+    ctx.font = "30px Arial";
+    ctx.fillText("Game Over", 70, 240);
+    ctx.font = "18px Arial";
+    ctx.fillText("Refresh to restart", 70, 280);
+    return;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  bird.velocity += gravity;
+  bird.y += bird.velocity;
+
+  if (pipes.length === 0 || pipes[pipes.length - 1].x < 180) {
+    createPipe();
+  }
+
+  pipes.forEach(p => {
+    p.x -= 2;
+    if (p.x + pipeWidth === bird.x) score++;
+  });
+
+  pipes = pipes.filter(p => p.x + pipeWidth > 0);
+
+  drawBird();
+  drawPipes();
+  checkCollision();
+
+  ctx.fillStyle = "black";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 10, 30);
+
+  requestAnimationFrame(update);
+}
+
+document.addEventListener("keydown", () => {
+  bird.velocity = jump;
+});
+
+document.addEventListener("click", () => {
+  bird.velocity = jump;
+});
+
+update();
+</script>
+
+</body>
+</html>
